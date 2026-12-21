@@ -1,0 +1,780 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Islas de Bruma · Las cinco mareas · 2.0</title>
+<style>
+*{box-sizing:border-box} :root{color-scheme:dark;--bg:#0e1b30;--panel:#1b304a;--rim:#36506a;--a:#9bedc5;--g:#ffdc76;--w:#fff8e6;--s:#bad0e0}
+body{margin:0;color:var(--w);background:var(--bg);font:15px/1.35 system-ui,sans-serif}
+main{width:min(1120px,100%);margin:auto;padding:14px}
+header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+header{margin-bottom:13px}h1,h2,h3,p{margin:0}h1{font:900 22px monospace;color:var(--g);letter-spacing:1px}h2{font-size:20px}h3{font-size:15px}
+small,.small{font-size:12px;color:var(--s)}b{color:var(--g)}.tag{font:bold 12px monospace;letter-spacing:1px;color:var(--a);text-transform:uppercase}
+button,summary{font:inherit;cursor:pointer}button{background:#2b4662;color:var(--w);font-size:14px;font-weight:650;border:1px solid #496680;border-radius:8px;padding:8px 11px;transition:background .12s,transform .12s}
+button:hover:not(:disabled),button:focus-visible{background:#416785;outline:2px solid #b1f6e1;outline-offset:1px}button:active{transform:translateY(2px)}
+button.sun,button.go{color:#12253e;background:var(--g);border-color:transparent}button.go{background:var(--a)}button.sun:hover:not(:disabled),button.go:hover:not(:disabled),button.go:focus-visible,button.sun:focus-visible{background:white}
+button:disabled{opacity:.5;cursor:default}
+.grid{display:grid;grid-template-columns:minmax(0,2.18fr) minmax(265px,1fr);gap:14px;align-items:start}
+.scene{position:relative;border-radius:13px;overflow:hidden;background:var(--panel);box-shadow:0 0 0 1px var(--rim)}
+canvas{display:block;width:100%;image-rendering:pixelated}.scene canvas{aspect-ratio:5/3;touch-action:manipulation}
+#caption{display:flex;align-items:center;padding:11px 15px;min-height:67px;font-size:15px;color:var(--w);border-top:3px solid var(--a)}
+aside,.panel{background:var(--panel);border-radius:13px;border:1px solid var(--rim);padding:14px}
+aside{display:grid;gap:12px}aside section+section{padding-top:12px;border-top:1px solid var(--rim)}
+.meter{height:9px;background:#0b182c;border-radius:6px;overflow:hidden;margin:6px 0}.meter i{height:100%;display:block;transition:width .25s}
+#controls,.tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:7px}.wide{grid-column:1/-1}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}.pad button{padding:7px 3px;font-size:16px;touch-action:manipulation}
+footer{padding-top:12px;color:var(--s);font-size:12px}#sync{color:var(--a);font:bold 12px monospace}
+#shade{position:fixed;inset:0;background:#081526cb;display:grid;place-items:center;padding:14px;z-index:5}
+#shade[hidden]{display:none}.panel{width:min(620px,100%);max-height:92vh;overflow:auto;box-shadow:0 14px 80px #061026}
+#body{display:grid;gap:10px;margin-top:12px}.item{padding:10px;border-radius:9px;background:#11263d;display:flex;gap:10px;align-items:center}.item div{flex:1}
+.icon{width:53px;height:53px;object-fit:contain}.item button{flex:none}
+.act{display:grid;gap:3px;text-align:left}.act span{font-size:11px;font-weight:500;opacity:.92}
+nav{display:flex;gap:6px;flex-wrap:wrap}nav button{font-size:13px}
+textarea{width:100%;padding:10px;height:75px;background:#0b182c;color:var(--w);font:12px monospace}
+@media(max-width:750px){.grid{grid-template-columns:1fr}main{padding:9px}h1{font-size:18px}aside{gap:9px}#caption{font-size:14px;min-height:50px}header{gap:9px}button{padding:8px}.tiles{grid-template-columns:1fr}.panel{max-height:85vh}}
+#sync{cursor:pointer}#caption{max-height:105px;overflow:auto}
+@media(max-width:440px){
+ main{padding:5px}h1{font-size:15px}.tag{font-size:10px}header{margin-bottom:6px;gap:6px}
+ nav{gap:4px}nav button{padding:5px;font-size:12px;flex:auto}
+ #caption{font-size:12px;padding:7px;min-height:44px}#keys{display:none}
+ aside{padding:8px;gap:6px}aside section+section{padding-top:5px}
+ h2{font-size:16px}.pad button{padding:4px}footer{padding-top:5px}.grid{gap:6px}
+ #shade{padding:5px}.panel{padding:9px}.item{padding:7px;gap:5px;flex-wrap:wrap}
+ .item button{font-size:12px}.item div{min-width:100px}#controls button{font-size:13px}
+}
+</style></head>
+<body><main>
+<header><div><h1>ISLAS DE BRUMA</h1><div class="tag">Las cinco mareas · 2.0</div></div>
+<nav id="menu"><button data-a="team">Equipo</button><button data-a="bag">Mochila</button><button data-a="dex">Atlas</button><button data-a="tasks">Misiones</button><button data-a="save">Partida</button><button data-a="audio">♪ Sonido</button></nav></header>
+<div class="grid">
+<div><div class="scene"><canvas id="screen" width="320" height="192" aria-label="Mapa de la isla o escena del combate"></canvas><div id="caption" role="status">Abriendo la bitácora…</div></div>
+<footer><span id="keys">Flechas o WASD · Espacio para interactuar · Esc para volver</span><span id="sync"></span></footer></div>
+<aside id="hud"></aside>
+</div></main>
+<div id="shade" hidden><div class="panel" role="dialog" aria-modal="true" aria-labelledby="heading"><div class="row"><h2 id="heading"></h2><button id="close" data-a="close">Volver ×</button></div><div id="body"></div></div></div>
+<script>
+'use strict';
+const art=[[".....kk.........../....kglk....kk..../.....kgk...kyk..../....kkkkykkkyk..../....kyyyyyyyyk..../....kyyyyywwwyk.../....kyyyyykwkwk.../....kyyywykwkwk.../..kkkoywwwwwwkk.../.kggkoyyywwwkk..../klgggkoyyywwyk..../klgggkoyyywwyk..../.kgggkoyyowwk...../..kkkooyyyoyk...../....kkkkkkkkk....",{"k":"20233F","w":"FFF6D6","g":"28855F","l":"A4D85C","y":"FFB637","o":"DD692F"}],["......kkkkk....../....kkrrrrrkk..../...krwwrrrwrrk.../..krrwwrrrrrrrk../..krrrrrrrwwrrk../.kkkkkkkkkkkkkkk./....kwwwwwwwk..../..kkkgggggggkkk../.klllklllllklllk./.klkwklllllkwklk./.klkkklllllkkklk./.kglllyllllyllgk./.kggllkkkkkllggk./kkgggwwwwwwwgggkk/kglkgwwwwwwwgklgk/kggkggwwwwwggkggk/.kkkggkkkkkggkkk.",{"k":"20233F","w":"FFF6D6","r":"F45349","g":"29A370","l":"95E05B","y":"FD9D66"}],["..kk...........kk../.kllk.k.....k.kllk./klllkck.....kcklllk/kwcckck..k..kckccwk/kcccbk..klk..kbccck/.kbbk..klwlk..kbbk./..kk..kllwllk..kk../...kkkkccccckkkk.../...kbccwwcwwccbk.../.kkkbcckwckwccbkkk./kcckbcckkckkccbkcck/kbkkbccyyyyyccbkkbk/.kkkbbbbbbbbbbbkkk./kcckkkbbbbbbbkkkcck/kbkk..kkkkkkk..kkbk/.k...............k.",{"k":"20233F","w":"FFF6D6","l":"8DFDF7","c":"3FBAD8","b":"3F68BF","y":"FE9062"}],[".kk.............kk./krrkk..k...k..kkrrk/kryyrk..k.k..kryyrk/krwyyrkkkkkkkryywrk/kryyrrkdyyydkrryyrk/.krrddkykykykddrrk./..kkrrkywywykrrkk../...kyyrkyyykryyk.../..krrrdkdddkdrrrk../.kryyydkyyykdyyyrk./.krywydkdddkdywyrk./.krryrdkyyykdryrrk./..krrk..kdk..krrk../...kk....k....kk...",{"k":"20233F","w":"FFF6D6","r":"FB5547","d":"9D334F","y":"FFBE38"}],[".kk.....k.....kk./.kwk...klk...kwk./.klwkkklllkkkwlk./..klppppppppplk../.kppwwpppppwwppk./.kpwyywwpwwyywpk./kppwkkwwwwwkkwppk/kplwkkwwywwkkwlpk/kplwwwwyyywwwwlpk/klppwwwwywwwwpplk/klppplwwwwwlppplk/kllppllwkwllppllk/.kllppwwwwwppllk./..kllpllwllpllk../...kkplllllpkk.../....kyykkkyyk....",{"k":"20233F","w":"FFF6D6","p":"7952B9","l":"CBA1FF","y":"FFA635"}],["...kk.....kk......../...kyk...kyk......../.k.kyykkkyyk.k....../.kkkccccccckkk....../..kccwwcccccbbk...../.kccccccckccbllk..../kccccckcckkccbbk..../kwwwwwkcckkcccllk.../kwwwwwwwwwwccbkk..../.kkkkkkkkwwccbllk.../........kwwccbkk..k./..kk....kwwccblk.klk/.kcckk.kwwwccbkkklck/kcbccckwwwcccbbkccbk/kbbcccccwccbbbbccbbk/.kkbbbbbbbbbbbbbkkk./...kkkkkkkkkkkkk....",{"k":"20233F","w":"FFF6D6","y":"FFCE57","c":"31C6C9","b":"2465AB","l":"BA99FF"}],["....gg.../..gglg.../...kgk.../..kkkkk../.klllllk./kllwlwllk/kglklklgk/.kgyyygk./.kkgggkk./..k...k..",{"k":"20233F","w":"FFF6D6","g":"328856","l":"BCE45F","y":"F88766"}],[".....kk.../....klk.../..kkwlk.../.kllwllk../klllwlllk./kwkwlwkwk./kbklllkbk./.kbbbbbk../..kkkkk...",{"k":"20233F","w":"FFF6D6","l":"45D8DC","b":"4854C3"}],["...kk..k../..kyk.krk./.krykkyyk./kryyyryrk./krryyyyyrk/krywywyyrk/kdykykyydk/.kdywwydk./..kkddkk../....kk....",{"k":"20233F","w":"FFF6D6","r":"ED543C","y":"FFC449","d":"B52755"}],[".kk....kk./klkkkkkklk/klllpplllk/.kllyyllk./.kwwllwwk./.kkklllkkk./kplwwwllpk/kpkllllkpk/.k.kkkk.k.",{"k":"20233F","w":"FFF6D6","p":"9366CB","y":"FFB947","l":"CCA5FF"}],["....kk..../..kkllkk../.klwllwlk./kllwklkwllk/kllwklkwllk/.kllwwllk./.kkllllkk./klkbbbbklk/.k.kkkk.k.",{"k":"20233F","w":"FFF6D6","l":"4CD3B0","b":"008EA6"}]];
+const $=id=>document.getElementById(id);
+const cloud=!!window.google?.script?.run;
+const quests=['Abre tres cofres','Reúne seis especies','Gana las cinco rutas','Completa el atlas'];
+const dice=n=>Math.floor(Math.random()*n), yes=a=>a.filter(Boolean).length;
+const canvas=$('screen'),ctx=canvas.getContext('2d');
+let p,message='',view='',busy=false,dirty=0,saved=0,timer,conflict=false,ready=false;
+let anim=0,effect='',step=0,lastMove=0;
+function fresh(){
+ const team=Array(names.length).fill(null);team[0]=unit(0,1);
+ return {v:2,x:3,y:8,zone:0,inside:0,gold:35,potions:3,nets:4,steps:0,walk:0,wins:0,
+ team,active:0,seen:names.map((_,i)=>!i),party:[0,null,null,null,null,null],log:[],
+ chests:Array(5).fill(false),notes:Array(5).fill(false),medals:Array(5).fill(false),gifts:Array(5).fill(false),
+ gems:Array(5).fill(false),trainers:Array(5).fill(false),claims:Array(4).fill(false),battle:null};
+}
+function night(){return Math.floor(p.steps/opts[2])%2===1}
+function isDuel(b){return ['trainer','leader','extra'].includes(b.kind)}
+function record(out,gold){
+ const b=p.battle;p.log.unshift([p.steps,p.zone+1,b.enemy.id,out,b.turn,gold,p.active,mine().lv]);p.log.length=Math.min(8,p.log.length)
+}
+function areaName(){return cfg.world[p.zone][[1,3,2][p.inside]]}
+function canWalk(x,y,z,inside){
+ if(inside===0)return land(x,y)&&!rock(x,y,z);
+ if(x<2||x>17||y<2||y>9)return false;
+ return !wall(x,y,inside)
+}
+function wall(x,y,inside){
+ if(inside===1)return (x===6&&y>3&&y<9)||(x===12&&y<8&&y>2)||(y===5&&x>=14&&x<17);
+ return y===3&&[3,4,5,9,10,11,15,16,17].includes(x)
+}
+function enter(a){
+ p.inside=a;p.x=9;p.y=9;cue('start');say(guide())
+}
+function exitArea(){
+ p.x=p.inside===1?17:3;p.y=p.inside===1?8:6;p.inside=0;say(guide())
+}
+function unit(id,lv){return {id,lv,hp:maxhp({id,lv}),xp:0}}
+function maxhp(u){return cfg.sp[u.id][3]+u.lv*5}
+function need(u){return 14+6*u.lv}
+function form(u){return u.id!==0?names[u.id]:u.lv>=opts[6]?'Tilaurora':u.lv>=opts[5]?'Tilumbre':names[0]}
+function mine(){return p.team[p.active]}
+function noteCount(){return yes(p.notes)}
+function openZone(i){return [true,p.notes[0],p.notes[0],p.notes[1]&&p.notes[2],p.notes[3]][i]}
+function enough(i){return [yes(p.chests)>=3,yes(p.team)>=6,yes(p.trainers)===5,yes(p.team)===names.length][i]}
+function heal(){p.team.forEach(u=>{if(u)u.hp=maxhp(u)})}
+function advantage(a,b){return {Hoja:'Marea',Marea:'Brasa',Brasa:'Hoja'}[types[a.id]]===types[b.id]}
+function addXP(u,n){
+ if(u.lv>=15)return '';
+ const old=u.lv,before=form(u);u.xp+=n;
+ while(u.lv<15&&u.xp>=need(u)){u.xp-=need(u);u.lv++;u.hp=maxhp(u)}
+ if(u.lv===15)u.xp=0;
+ let out=' +'+n+' EXP.';
+ if(old!==u.lv)out+=' ¡Nivel '+u.lv+'!';
+ if(form(u)!==before)out+=' Evoluciona a '+form(u)+'.';
+ if(old<3&&u.lv>=3)out+=' Aprende Bruma.';
+ if(old<5&&u.lv>=5)out+=' Aprende Alba.';
+ return out;
+}
+function say(s,save=true){message=s;render();if(save)mark()}
+function cue(x){effect=x;anim=performance.now();sound(x)}
+// Caminos de cada isla: cofre, entrenador, santuario.
+const routes=[
+ [[8,3],[10,6],[16,4]],
+ [[15,7],[8,4],[15,3]],
+ [[6,4],[13,7],[10,3]],
+ [[14,3],[8,7],[16,6]],
+ [[9,6],[12,4],[16,7]]
+];
+function target(){
+ const [ch,tr,bo]=routes[p.zone];
+ const points=p.inside===1?[[9,9,'exit','Salir'],[16,3,'leader',cfg.npc[5+p.zone][3]],[3,3,'gem','Cristal']]:
+ p.inside===2?[[9,9,'exit','Salir'],[4,4,'shop','Posada'],[10,4,'hall','Duelos'],[16,4,'gift','Vecina']]:
+ [[17,8,'cave','Cueva'],[3,5,'town','Villa'],[...ch,'chest','Cofre'],[...tr,'trainer',rivals[p.zone]],[...bo,'boss',names[p.zone+1]],[2,9,'sail','Muelle']];
+ return points.sort((a,b)=>distance(a)-distance(b)).find(t=>distance(t)<=1);
+}
+function distance(t){return Math.abs(t[0]-p.x)+Math.abs(t[1]-p.y)}
+function path(x,y,z=p.zone){
+ const [[cx,cy],[tx,ty],[bx,by]]=routes[z];
+ const span=(v,a,b)=>v>=Math.min(a,b)&&v<=Math.max(a,b);
+ return (x===2&&y===9)||(x===3&&span(y,5,8))||
+  (y===8&&span(x,2,17))||(x===cx&&span(y,cy,8))||
+  (x===tx&&span(y,ty,8))||(y===ty&&span(x,tx,bx))||(x===bx&&span(y,by,ty));
+}
+function grass(x,y){return land(x,y)&&!path(x,y)&&!rock(x,y)&&((x*11+y*7+p.zone*13)%9<6)}
+function rock(x,y,z=p.zone){return !path(x,y,z)&&((x===5&&y>=3&&y<=5)||(x===12&&y===7)||(x===14&&y===4)||(x===9&&y===9)||(x===6&&y===9)||(x===11&&y===3))}
+function land(x,y){return y>=2&&y<=9&&x>=((y===2||y===9)?2:1)&&x<=((y===9||y===2)?16:18)}
+function move(dx,dy){
+ if(!ready||view||p.battle)return;
+ const x=p.x+dx,y=p.y+dy;
+ if(!canWalk(x,y,p.zone,p.inside))return;
+ p.x=x;p.y=y;p.steps++;step=performance.now();
+ const t=target();
+ if(t)return say(t[3]+' a tu alcance. Pulsa Espacio o el botón amarillo.');
+ if(!p.inside&&grass(x,y)){
+  p.walk++;
+  if(p.walk>=6||dice(100)<opts[1]){p.walk=0;return start('wild')}
+ }
+ say(guide());
+}
+function guide(){
+ if(p.inside===2)return 'Visita la posada, la sala de duelos o la casa de la vecina. Para salir vuelve al arco del sur.';
+ if(p.inside===1)return 'Busca al líder arriba a la derecha y el cristal a la izquierda. La salida está al sur.';
+ if(noteCount()===5)return '¡El faro canta de nuevo! Completa el atlas y las misiones.';
+ if(p.notes[p.zone])return 'Nota recuperada. Usa Navegar para cambiar de isla.';
+ if(p.trainers[p.zone]&&!p.medals[p.zone])return 'Entra en la cueva al final del camino inferior y reta al líder.';
+ if(p.medals[p.zone])return 'Ve al guardián del santuario. Déjalo con poca vida y usa Canto.';
+ return 'Sigue el camino hasta '+rivals[p.zone]+', junto al banderín rojo. En la hierba hay criaturas salvajes.';
+}
+function interact(){
+ const t=target();if(!t)return say(guide(),false);
+ const z=p.zone;
+ switch(t[2]){
+ case 'town':return enter(2);
+ case 'cave':return enter(1);
+ case 'exit':return exitArea();
+ case 'hall':return panel('hall');
+ case 'gift':
+  if(p.gifts[z])return say('Consejo de la vecina: al caer la noche, los salvajes ganan un nivel.',false);
+  p.gifts[z]=true;p.nets+=2;p.potions++;cue('win');return say('¡Bienvenido a '+areaName()+'! Te regalo dos lazos y una poción.');
+ case 'gem':
+  if(p.gems[z])return say('Ya recogiste este cristal.',false);
+  p.gems[z]=true;p.gold+=40;cue('win');return say('¡Cristal encontrado! Ganas 40 monedas.');
+ case 'leader':
+  if(!p.trainers[z])return say('Antes de retarme, vence a '+rivals[z]+' en la ruta.',false);
+  return start('leader',5+z);
+ case 'shop':return panel('shop');
+ case 'sail':return panel('sail');
+ case 'chest':
+  if(p.chests[z])return say('Ya abriste este cofre.',false);
+  p.chests[z]=true;p.gold+=25;p.potions++;p.nets+=2;cue('win');
+  return say('¡Tesoro! 25 monedas, una poción y dos lazos.');
+ case 'trainer':return start('trainer');
+ case 'boss':
+  if(p.notes[z])return say('Este guardián ya canta contigo.',false);
+  if(!p.medals[z])return say('Necesitas la medalla del líder de la cueva.',false);
+  return start('boss');
+ }
+}
+function start(kind,npc=-1){
+ const z=p.zone;
+ if(kind==='trainer')npc=z;
+ const choices=cfg.sp.filter(r=>r[4]===z+1);
+ const id=kind==='boss'?z+1:npc>=0?cfg.npc[npc][4]:choices[dice(choices.length)][0];
+ const lv=npc>=0?cfg.npc[npc][5]:Math.max(1,base[z]+(kind==='boss'?1:night()?1:-dice(2)));
+ p.seen[id]=true;
+ p.battle={kind,npc,enemy:unit(id,lv),turn:1,energy:0,burn:0,stun:0,healUsed:false};
+ cue('start');
+ say(npc>=0?cfg.npc[npc][3]+' · '+cfg.npc[npc][6]:'¡Aparece '+names[id]+'! Debilítalo y usa Canto.');
+}
+function chance(){
+ const e=p.battle.enemy,h=e.hp/maxhp(e);
+ return h<=skills[5][1]/100?100:Math.floor(10+(1-h)*86);
+}
+function forecast(){let b=p.battle;return b.turn%3===0?'Impacto fuerte':b.turn%3===2&&b.enemy.lv>=3?'Ascua':'Golpe'}
+function finish(caught,text){
+ const {kind,enemy:e}=p.battle,z=p.zone;let u=mine();
+ if(caught&&!p.team[e.id]){
+  p.team[e.id]=unit(e.id,e.lv);
+  const empty=p.party.indexOf(null);if(empty!==-1)p.party[empty]=e.id;else text+=' Pasa a la reserva.';
+ }
+ const reward=kind==='boss'?42:kind==='leader'?38:isDuel(p.battle)?25:11;
+ record(caught?'Captura':'Victoria',reward);
+ p.battle=null;p.wins++;
+ p.gold+=reward;
+ text+=' +'+reward+' monedas.'+addXP(u,kind==='wild'?14+e.lv*2:30+e.lv*4);
+ if(kind==='trainer'){p.trainers[z]=true;text+=' Reta al líder en la cueva.'}
+ if(kind==='leader'){p.medals[z]=true;text+=' ¡Medalla! Santuario abierto.'}
+ if(kind==='boss'&&caught){p.notes[z]=true;heal();text+=' ¡Nota '+noteCount()+'/5! Equipo curado.'}
+ if(kind==='boss'&&!caught)text+=' Vuelve al santuario para capturarlo.';
+ cue('win');say(text);
+ if(noteCount()===5&&caught&&kind==='boss')panel('end');
+}
+function usePotion(){
+ let u=mine();if(!p.potions||u.hp===maxhp(u))return false;
+ p.potions--;u.hp=Math.min(maxhp(u),u.hp+shops[p.zone][4]);return true;
+}
+function turn(a){
+ const b=p.battle,u=mine(),e=b.enemy;
+ let shield=false,txt='',dmg=0;
+ if(a==='run'){record('Retirada',0);p.battle=null;return say('Te retiras del combate. Puedes volver a intentarlo.')}
+ if(a==='switch'){txt='Sale '+form(u)+'.'}
+ else if(a==='potion'){if(!usePotion())return;txt='Has usado una poción.'}
+ else if(a==='catch'){
+  if(isDuel(b))return;
+  if(b.kind==='wild'){if(!p.nets)return say('Compra lazos en el puerto.',false);p.nets--}
+  if(dice(100)<chance())return finish(true,p.team[e.id]?'Liberas a '+names[e.id]+'.':'¡Capturaste a '+names[e.id]+'!');
+  txt='Se ha soltado.';
+ }else if(a==='guard'){shield=true;b.energy=Math.min(3,b.energy+skills[4][1]);b.burn=0;txt='Guardia. Bloqueas y limpias la quemadura.'}
+ else if(a==='heal'){
+  if(u.lv<5||b.healUsed)return;
+  b.healUsed=true;u.hp=Math.min(maxhp(u),u.hp+Math.ceil(maxhp(u)*skills[3][1]/100));b.burn=0;txt='Alba recupera vida.';
+ }else{
+  if(!['hit','burst','mist'].includes(a))return;
+  if(a==='burst'&&b.energy<1)return;
+  if(a==='mist'&&(u.lv<3||b.energy<1))return;
+  if(a!=='hit')b.energy--;
+  if(a==='mist')b.stun=1;
+  let crit=dice(100)<opts[3],plus=advantage(u,e);
+  const m=skills[a==='mist'?2:a==='burst'?1:0];
+  dmg=Math.round((m[1]+u.lv*m[2])*(plus?1.3:1)*(crit?1.5:1));
+  if(a==='hit'&&!isDuel(b))dmg=Math.min(dmg,e.hp-1);
+  e.hp=Math.max(0,e.hp-dmg);
+  txt=(crit?'¡Crítico! ':'')+(plus?'Ventaja. ':'')+'Daño '+dmg+'.';
+  if(!e.hp)return finish(false,txt+' ¡Victoria!');
+ }
+ const action=forecast();
+ if(b.stun){txt+=' Rival aturdido.';b.stun=0}
+ else if(!shield){
+  const crit=dice(15)===0;
+  let received=Math.round(opts[0]/100*(3+e.lv+dice(3))*(action==='Impacto fuerte'?1.75:1)*(advantage(e,u)?1.2:1)*(crit?1.4:1));
+  if(action==='Ascua')b.burn=2;
+  if(b.burn){received+=2;b.burn--;txt+=' Quemadura.'}
+  u.hp=Math.max(0,u.hp-received);txt+=(crit?' Crítico enemigo.':'')+' Recibes '+received+' PV.';
+ }
+ if(!u.hp){
+  record('Derrota',-Math.min(5,p.gold));p.battle=null;p.inside=0;p.x=3;p.y=6;p.gold=Math.max(0,p.gold-5);heal();cue('lose');
+  return say('Caíste en combate. El puerto recuperó a tu equipo a cambio de hasta 5 monedas.');
+ }
+ if(!isDuel(b)&&chance()===100)txt+=' Canto seguro.';
+ b.turn++;cue(dmg?'hit':'guard');say(txt);
+}
+// Adaptador de datos para Jugador!A5:H51. No hay partida local.
+let cfg,rowsDB,portrait,names,types,lore,islands,rivals,base,opts,skills,shops;
+const mode=()=>'Sheets';
+function configure(c){
+ cfg=c;names=c.sp.map(r=>r[1]);types=c.sp.map(r=>r[2]);lore=c.sp.map(r=>r[6]);portrait=c.sp.map(r=>r[5]);
+ islands=c.world.map(r=>r[1]);base=c.world.map(r=>r[4]);rivals=c.npc.slice(0,5).map(r=>r[3]);
+ opts=c.settings;skills=c.moves;shops=c.shop;
+}
+function decode(rows){
+ let [[revision,zone,x,y,inside,steps,walk,wins],,[gold,potions,nets,active,...claims]]=rows;
+ const slots=rows.slice(10,34),isles=rows.slice(4,9),flags=i=>isles.map(r=>r[i]===1);
+ const [kind,id,lv,hp,turn,energy,burn,used]=rows[35];
+ const s={v:2,zone:zone-1,x,y,inside,steps,walk,wins,gold,potions,nets,active,claims:claims.map(Boolean),
+ trainers:flags(1),medals:flags(2),notes:flags(3),chests:flags(4),gems:flags(5),gifts:flags(6),
+ team:[],seen:[],party:Array(6).fill(null),log:rows.slice(39).filter(r=>r[3]!==''),
+ battle:kind?{kind,enemy:{id,lv,hp,xp:0},turn,energy,burn,stun:0,healUsed:used===1,npc:rows[37][0]}:null};
+ if(!Number.isInteger(revision)||!Number.isInteger(zone))throw Error('Revisa la revisión y la isla de Jugador.');
+ slots.forEach(([id,seen,lv,hp,xp,slot],i)=>{
+  if(id!==i||![0,1].includes(seen)||!Number.isInteger(slot)||slot<0||slot>6||(!lv&&(slot||hp||xp))||(i>=names.length&&(lv||seen)))throw Error('Revisa Jugador, fila '+(15+i));
+  if(i>=names.length)return;
+  s.seen.push(!!seen||!!lv);s.team.push(lv?{id,lv,hp,xp}:null);
+  if(slot){if(s.party[slot-1]!==null)throw Error('Dos aliados en el puesto '+slot);s.party[slot-1]=i}
+ });
+ return check(s);
+}
+function encode(s){
+ const a=rowsDB.map(r=>r.slice());
+ a[0]=[a[0][0],s.zone+1,s.x,s.y,s.inside,s.steps,s.walk,s.wins];
+ a[2]=[s.gold,s.potions,s.nets,s.active,...s.claims.map(Number)];
+ for(let i=0;i<5;i++)a[i+4]=[i+1,...['trainers','medals','notes','chests','gems','gifts'].map(k=>Number(s[k][i])),''];
+ for(let i=0;i<24;i++){let u=s.team[i];a[i+10]=[i,+(!!s.seen[i]),u?u.lv:0,u?u.hp:0,u?u.xp:0,s.party.indexOf(i)+1,'','']}
+ let b=s.battle;
+ a[35]=b?[b.kind,b.enemy.id,b.enemy.lv,b.enemy.hp,b.turn,b.energy,b.burn,+b.healUsed]:['',0,0,0,0,0,0,0];
+ a[37][0]=b?b.npc:-1;
+ for(let i=0;i<8;i++)a[i+39]=s.log[i]||Array(8).fill('');
+ return a;
+}
+function check(s){
+ const num=(v,min,max)=>Number.isInteger(v)&&v>=min&&v<=max;
+ const ok=(v,msg='El código no corresponde a esta partida.')=>{if(!v)throw Error(msg)};
+ const list=(a,n)=>Array.isArray(a)&&a.length===n;
+ const valid=u=>u&&num(u.id,0,names.length-1)&&num(u.lv,1,15)&&num(u.hp,1,maxhp(u))&&num(u.xp,0,need(u)-1);
+ ok(s&&s.v===2&&JSON.stringify(s).length<12000);
+ ok(num(s.zone,0,4)&&num(s.inside,0,2)&&num(s.x,1,18)&&num(s.y,2,9)&&canWalk(s.x,s.y,s.zone,s.inside),'Posición no válida. Revisa Jugador B5:E5.');
+ for(const k of ['gold','potions','nets','steps','walk','wins'])ok(num(s[k],0,1e9),'Revisa las cantidades de Jugador.');
+ for(const k of ['notes','chests','medals','trainers','claims','gems','gifts','seen'])ok(list(s[k],k==='seen'?names.length:k==='claims'?4:5)&&s[k].every(x=>typeof x==='boolean'));
+ ok(list(s.team,names.length)&&s.team[0]&&list(s.party,6)&&num(s.active,0,names.length-1)&&s.party.includes(s.active),'El líder debe estar en uno de los seis puestos.');
+ const selected=s.party.filter(x=>x!==null);ok(new Set(selected).size===selected.length&&selected.every(x=>num(x,0,names.length-1)&&s.team[x]));
+ s.team.forEach((v,i)=>ok(v===null||(valid(v)&&v.id===i),'Revisa nivel, PV y EXP de la especie '+i+'.'));
+ ok(Array.isArray(s.log)&&s.log.length<=8&&s.log.every(r=>list(r,8)&&r.every((n,i)=>i===3?['Captura','Victoria','Derrota','Retirada'].includes(n):num(n,-999,1e9))&&num(r[1],1,5)&&num(r[2],0,names.length-1)&&num(r[6],0,names.length-1)));
+ const b=s.battle;
+ if(b!==null){
+  ok(b&&['wild','trainer','boss','leader','extra'].includes(b.kind)&&valid(b.enemy));
+  ok(num(b.energy,0,3)&&num(b.turn,1,1e9)&&num(b.burn,0,2)&&b.stun===0&&typeof b.healUsed==='boolean'&&num(b.npc,-1,cfg.npc.length-1));
+  ok((isDuel(b)&&b.npc>=0)||(!isDuel(b)&&b.npc===-1))
+ }
+ return s;
+}
+function restore(input){
+ if(input.v===1){
+  if(!Array.isArray(input.team)||input.team.length!==11)throw Error('Versión no reconocida');
+  const s=fresh();
+  for(let key of ['zone','x','y','steps','walk','wins','gold','potions','nets','active','claims','trainers','notes','chests','battle'])s[key]=input[key];
+  s.medals=s.notes.slice();
+  input.team.forEach((v,i)=>{s.team[i]=v;s.seen[i]=input.seen[i]});
+  s.party=Array(6).fill(null);
+  const ids=s.team.map((u,i)=>u?i:null).filter(i=>i!==null&&i!==s.active);
+  [s.active,...ids].slice(0,6).forEach((id,i)=>s.party[i]=id);
+  if(s.battle)s.battle.npc=s.battle.kind==='trainer'?s.zone:-1;
+  if(!canWalk(s.x,s.y,s.zone,0)){s.x=3;s.y=8}
+  return check(s);
+ }
+ if(input.v===2&&Array.isArray(input.team)&&Array.isArray(input.seen)&&input.team.length===input.seen.length&&input.team.length>=11){
+  while(input.team.length<names.length){input.team.push(null);input.seen.push(false)}
+ }
+ return check(input);
+}
+function status(s){$('sync').textContent='Sheets · '+s}
+let firstPending=0;
+function mark(){
+ dirty++;clearTimeout(timer);
+ if(conflict)return;
+ if(!firstPending)firstPending=Date.now();
+ status('Cambios pendientes');timer=setTimeout(flush,Math.max(0,Math.min(900,4000-(Date.now()-firstPending))))
+}
+function fail(err){
+ busy=false;status('No se guardó · Partida');
+ $('caption').textContent='No se guardó. Copia el código en Partida. '+(err?.message||'Reintenta al recuperar la conexión.')
+}
+function flush(){
+ clearTimeout(timer);
+ if(!ready||busy||conflict)return;
+ firstPending=0;let generation=dirty;
+ busy=true;status('Guardando…');
+ try{
+  let next=encode(check(p));
+  google.script.run.withFailureHandler(fail).withSuccessHandler(r=>{
+   busy=false;
+   if(r.conflicto){conflict=true;status('Conflicto · Partida');$('caption').textContent='El libro cambió. Copia tu código antes de volver a cargar.';return}
+   next[0][0]=r.revision;rowsDB=next;saved=generation;
+   if(dirty===saved)status('Guardado · r'+r.revision);else{status('Cambios pendientes');clearTimeout(timer);timer=setTimeout(flush,500)}
+  }).guardarBruma(rowsDB,next)
+ }catch(e){fail(e)}
+}
+function loadError(e){
+ ready=false;status('No se cargó');$('caption').textContent=e?.message||'Revisa la hoja de la versión 2.0.';
+ $('hud').innerHTML=btn('retry','Volver a intentar','sun')
+}
+function loadGame(){
+ if(busy)return;
+ closePanel();clearTimeout(timer);ready=false;status('Cargando…');
+ if(!cloud)return loadError(Error('Abre el menú Islas de Bruma en Google Sheets. La versión 2.0 usa una sola partida en el libro.'));
+ google.script.run.withFailureHandler(loadError).withSuccessHandler(r=>{
+  try{
+   configure(r.cfg);rowsDB=r.rows;p=decode(rowsDB);dirty=saved=0;conflict=false;ready=true;
+   status('Guardado · r'+rowsDB[0][0]);say(p.battle?'Duelo reanudado. Vigila el próximo ataque.':guide(),false)
+  }catch(e){loadError(e)}
+ }).cargarBruma()
+}
+function dusk(t){
+ if(!night())return;
+ box(0,0,320,192,'#19155270');
+ for(let i=0;i<20;i++){
+  const x=(i*111)%315,y=25+(i*63)%150;
+  if((i+Math.floor(t/700))%4)box(x,y,1,1,'#ffee83');
+ }
+}
+function light(x,y){
+ if(!night())return;
+ oval(x,y,13,13,'#fff6881f');oval(x,y,7,7,'#ffb55149');box(x-1,y-2,3,4,'#fff6af')
+}
+function arch(x,y,c){
+ oval(x,y-5,14,12,c[7]);box(x-14,y-6,29,8,c[7]);box(x-10,y-13,19,3,c[6]);
+ oval(x,y-4,8,9,'#17192e');box(x-8,y-5,17,7,'#17192e');
+ box(x-11,y-6,2,4,'#ffdf84');box(x+10,y-6,2,4,'#ffdf84')
+}
+function interior(t,c){
+ const cave=p.inside===1,z=p.zone,blink=Math.floor(t/430)%2;
+ box(0,0,320,192,cave?'#161c32':c[1]);
+ for(let j=0;j<12;j++)for(let i=0;i<20;i++){
+  let x=i*16,y=j*16;
+  if(i<2||i>17||j<2||j>9){
+   if(cave){oval(x+7,y+6,10,9,'#262444');oval(x+6,y+3,8,6,'#39345a');box(x+1,y+1,7,2,'#514875')}
+   else if(j===1||j===10||i===1||i===18)tree(x+9,y+8,c,z);
+   continue;
+  }
+  if(cave){
+   box(x,y,16,16,'#484261');box(x+1,y+1,15,14,'#534f71');box(x+5,y+5,3,1,'#666689');
+   if(wall(i,j,1)){
+    box(x,y,16,16,'#26213f');box(x+2,y,12,10,'#392c51');box(x+2,y,12,3,'#816c94');
+    box(x+7,y-3,3,5,c[2])
+   }
+  }else{
+   const road=(j===7||i===9||j<=7&&[4,10,16].includes(i));
+   box(x,y,16,16,road?c[3]:c[4]);box(x+2,y+5,3,2,road?'#bd906048':c[5]);
+   if(!road&&(i+j)%3===0){box(x+8,y+7,2,5,c[7]);box(x+6,y+6,6,2,'#ff967d');box(x+8,y+5,2,4,'#fff394')}
+  }
+ }
+ if(cave){
+  if(!p.gems[z]){
+   for(let j=-7;j<=7;j++){let w=7-Math.abs(j);box(56-w,54+j-blink,2*w+1,1,'#71e6e9');box(56-w,54+j-blink,w,1,'#cafff7')}
+   label('CRISTAL',56,25)
+  }
+  human(264,61,'#c682ff',0,true);label(cfg.npc[z+5][3].toUpperCase(),264,21);
+  for(let x of [38,139,220,282]){box(x,128,3,13,'#2c1738');oval(x+1,127,7,8,'#ffca6c42');oval(x+1,127,3,5+blink,'#ff8356');box(x,126,3,5,'#fff7a4')}
+ }else{
+  [4,10,16].forEach((col,i)=>{
+   let x=col*16+8;
+   box(x-22,34,44,37,'#26314b');box(x-20,35,40,34,'#ffe5ab');
+   box(x-5,54,10,17,'#724347');box(x+1,61,2,2,'#ffcf55');
+   for(let d of [-14,14]){box(x+d-4,53,8,9,'#494365');box(x+d-3,54,6,6,night()?'#ffe87c':'#80cbd3')}
+   for(let j=0;j<6;j++){box(x-17-j*2,28+j*4,34+j*4,5,'#56344a');box(x-16-j*2,28+j*4,32+j*4,3,['#f46745','#268e98','#9165be'][i])}
+  });
+  human(196,101,'#79bbef',0);human(51,98,'#ffb776',0);
+  oval(124,97,15,7,'#426381');oval(124,95,13,6,'#83deef');box(123,83,3,12,'#ceeefe');
+  dusk(t);[4,10,16].forEach((x,i)=>{light(x*16+8,61);label(['POSADA','DUELOS','VECINA'][i],x*16+8,21)})
+ }
+ arch(152,161,c);label('SALIR',152,170);
+ human(p.x*16+8,p.y*16+13,'#ffce57',t-step<125?1:0);
+ label(areaName().toUpperCase(),154,4);
+}
+// Gráficos originales. El lienzo se dibuja a resolución de píxel.
+const palettes=[
+ ['#226292','#248eb1','#5ddbcf','#ffdf96','#68b96a','#97d568','#248c65','#155c58','#c7f273'],
+ ['#155b94','#248fc6','#73eeee','#ffdf96','#89c7a2','#9dddd0','#289d9b','#15607d','#e1ffbf'],
+ ['#622747','#a44445','#f47d48','#ffb96a','#b75246','#d87149','#8b3243','#57223c','#ffbe55'],
+ ['#463777','#7362a5','#af94df','#ddd6ff','#9281cb','#b4a1dd','#794f99','#493663','#ffe0d8'],
+ ['#142e60','#20578e','#3bacc5','#a6ecda','#388d93','#61b6a0','#237577','#174460','#cbf29e']
+];
+function box(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(Math.floor(x),Math.floor(y),w,h)}
+function oval(x,y,w,h,c){
+ for(let i=-h;i<=h;i++){let d=Math.round(w*Math.sqrt(1-i*i/(h+.35)**2));box(x-d,y+i,d*2+1,1,c)}
+}
+function drawSprite(g,u,x,y,size,flip=false){
+ const [raw,pal]=art[portrait[u.id]],rows=raw.split('/'),w=rows[0].length;
+ const sx=Math.floor(x-w*size/2),sy=Math.floor(y-rows.length*size);
+ let colors={...pal};
+ if(u.id===0&&u.lv>=opts[5]){colors.y=u.lv>=opts[6]?'6BE5E2':'FF8550';colors.o=u.lv>=opts[6]?'4E88C4':'BF4561';colors.l='FFE872'}
+ g.save();g.translate(sx,sy);g.scale(size,size);
+ if(flip){g.translate(w,0);g.scale(-1,1)}
+ rows.forEach((s,j)=>[...s].forEach((a,i)=>{if(colors[a]){g.fillStyle='#'+colors[a];g.fillRect(i,j,1,1)}}));
+ if(u.id===0&&u.lv>=opts[5]){
+  g.fillStyle='#252344';g.fillRect(6,-2,7,3);g.fillStyle='#ffde71';g.fillRect(7,-2,5,2);
+  for(let i=7;i<=11;i+=2)g.fillRect(i,-3,1,2);
+  if(u.lv>=opts[6]){g.fillStyle='#fefdd9';g.fillRect(1,6,5,2);g.fillRect(0,4,4,2);g.fillRect(2,8,2,1)}
+ }
+ g.restore();
+}
+function icon(id){return '<canvas class="icon" width="24" height="24" data-id="'+id+'"></canvas>'}
+function icons(){document.querySelectorAll('.icon').forEach(el=>{
+ let id=+el.dataset.id;drawSprite(el.getContext('2d'),p.team[id]||{id,lv:1},12,22,1)
+})}
+function tree(x,y,c,z){
+ oval(x,y+5,8,3,c[7]);box(x-2,y-2,5,9,'#74444a');
+ if(z===1||z===4){
+  for(let i=-1;i<=1;i++){let h=i?10:17;box(x+i*5-2,y-h+4,5,h,c[7]);box(x+i*5-1,y-h+3,3,h-2,c[2]);box(x+i*5-1,y-h+2,1,h-5,'#dcfff6')}
+ }else for(let i=0;i<3;i++){
+  let cy=y-2-i*5,w=8-i*2;
+  oval(x,cy,w,5,c[7]);oval(x-1,cy-2,w-1,4,c[6]);box(x-w+1,cy-4,w-2,2,c[8]);
+ }
+}
+function human(x,y,color,walking,trainer=false){
+ const k='#192440';oval(x,y,7,2,'#26395788');
+ box(x-5,y-7,4,7-walking,k);box(x+1,y-7,4,7+walking,k);
+ box(x-6,y-11,12,7,k);box(x-4,y-10,8,5,color);box(x+1,y-10,2,5,'#fff2c7');
+ box(x-6,y-17,12,9,k);box(x-5,y-14,10,5,'#ffb888');box(x-3,y-13,2,3,k);box(x+2,y-13,2,3,k);
+ box(x-5,y-19,10,5,k);box(x-4,y-19,8,4,color);box(x-7,y-16,13,2,color);
+ box(x-2,y-18,3,2,'#fff2c7');
+ if(trainer){box(x+7,y-21,2,20,k);box(x+9,y-21,9,6,'#ff5348');box(x+9,y-20,5,1,'#ffecad')}
+}
+function label(text,x,y,bg='#13233e'){
+ ctx.font='bold 8px monospace';let w=Math.ceil(ctx.measureText(text).width)+10;
+ x=Math.max(2,Math.min(318-w,Math.floor(x-w/2)));
+ box(x,y,w,13,bg);ctx.fillStyle='#fff7d7';ctx.fillText(text,x+5,y+9)
+}
+function world(t,c){
+ if(p.inside)return interior(t,c);
+ const z=p.zone,f=Math.floor(t/370);
+ box(0,0,320,192,c[0]);
+ for(let i=0;i<90;i++){
+  let x=(i*67+f*2)%330-8,y=(i*41)%192;
+  box(x,y,5+i%13,1,i%4?c[1]:c[2]);if(i%4===0)box(x+4,y-1,6,1,c[1]);
+ }
+ for(let j=0;j<4;j++)for(let y=2;y<=9;y++)for(let x=1;x<19;x++)if(land(x,y)){
+  oval(x*16+8,y*16+9,20-3*j,18-3*j,c[j+1]);
+ }
+ for(let y=2;y<=9;y++)for(let x=1;x<19;x++)if(land(x,y)){
+  let a=x*16,b=y*16;box(a,b,16,16,c[5]);
+  if(path(x,y)){
+   box(a,b,16,16,c[3]);box(a+3,b+9,4,2,'#a6664938');box(a+11,b+4,2,1,'#a6664944');
+  }else if(grass(x,y)){
+   box(a,b,16,16,c[4]);
+   for(let j=0;j<4;j++){
+    let gx=a+(j*7+x)%13,gy=b+j*4+1;
+    box(gx,gy,4,2,c[6]);box(gx-1,gy-2,2,2,c[6]);box(gx+3,gy-2,2,2,c[6]);box(gx+1,gy-2-f%2,1,3,c[8])
+   }
+  }else {box(a+7,b+7,2,2,c[8]);box(a+5,b+9,2,1,c[6])}
+ }
+ for(let i=0;i<7;i++){box(33,147+i*5,15,4,'#8e4d44');box(33,147+i*5,15,2,'#f1ab62')}
+ for(let y=2;y<=9;y++)for(let x=1;x<19;x++)if(rock(x,y))tree(x*16+8,y*16+8,c,z);
+ for(let x of [3,5,7,10,12,15])tree(x*16+8,35,c,z);
+ // Refugio, tejado y botiquín.
+ box(37,61,38,33,'#1c3550');box(39,64,34,27,'#ffe7a7');box(51,77,10,14,'#713c50');
+ for(let i=0;i<6;i++){box(42-i*2,53+i*3,28+4*i,4,'#7a3546');box(42-i*2,53+i*3,27+4*i,2,'#fc6f4f')}
+ box(51,55,10,11,'#fff4d0');box(55,56,3,9,'#ed4c49');box(52,59,8,3,'#ed4c49');
+ // Cofre y guardián.
+ const [[cx,cy],[tx,ty],[bx,by]]=routes[z];
+ ctx.save();ctx.translate((cx-8)*16,(cy-3)*16);
+ box(128,49,16,13,'#482b40');box(129,50,14,10,p.chests[z]?'#7b564a':'#feaa37');box(129,54,14,2,'#633440');box(134,53,4,5,'#ffe584');
+ if(!p.chests[z])label('COFRE',136,31);
+ ctx.restore();ctx.save();ctx.translate((tx-10)*16,(ty-6)*16);
+ label(rivals[z].toUpperCase(),168,70);
+ human(168,110,p.trainers[z]?'#66ebc2':'#ff6458',0,true);
+ ctx.restore();ctx.save();ctx.translate((bx-16)*16,(by-4)*16);
+ oval(264,77,18,6,c[7]);oval(264,75,17,5,c[3]);
+ if(!p.notes[z])drawSprite(ctx,{id:z+1,lv:1},264,76-f%2,2);
+ else label('♪',264,59);
+ label(p.notes[z]?'EN EQUIPO':p.trainers[z]?'CANTO':'SANTUARIO',264,by===3?35:24);
+ ctx.restore();label('VILLA',56,36);
+ arch(280,142,c);dusk(t);light(56,83);light(270,138);label('CUEVA',280,151);
+ let x=p.x*16+8,y=p.y*16+13;
+ human(x,y,'#ffcc52',t-step<125?p.steps%2?1:-1:0);
+ box(x-2,y-26-f%2,5,2,'#ffffff');box(x-1,y-24-f%2,3,1,'#ffffff');
+ label('MUELLE',66,166);
+ label('0'+(z+1)+' / '+islands[z].toUpperCase(),70,4);
+ label('♪ '+noteCount()+'/5   $ '+p.gold,273,5)
+}
+function combat(t,c){
+ let b=p.battle,e=b.enemy,u=mine(),f=Math.floor(t/470)%2;
+ box(0,0,320,192,c[0]);box(0,40,320,60,c[1]);oval(145,52,25,25,'#ffe7a6');
+ for(let i=0;i<12;i++){
+  let x=(i*71+Math.floor(t/110))%370-40;box(x,8+i*7,10+i*2,2,'#fbeac455');
+  let y=67+(i*19)%28;oval(i*33,y+24,29,25,c[7]);oval(i*33-4,y+24,23,22,c[6])
+ }
+ box(0,113,320,80,c[1]);for(let i=0;i<50;i++)box((i*71+Math.floor(t/65))%320,118+(i*7)%74,12,1,c[2]);
+ [[249,109,66],[64,169,85]].forEach(([x,y,w])=>{oval(x,y+7,w,14,c[7]);oval(x,y+3,w,13,c[4]);oval(x,y,w,11,c[5]);oval(x,y,w/2|0,5,c[7])});
+ let j=t-anim,thrust=effect==='hit'&&j<280?Math.sin(j/280*Math.PI):0;
+ dusk(t);
+ drawSprite(ctx,u,64+thrust*16,167-f*2,5);
+ drawSprite(ctx,e,249+thrust*5,107+f*3,portrait[e.id]>5?6:4, portrait[e.id]!==5);
+ if(thrust>0)for(let i=0;i<8;i++){let a=i*Math.PI/4;box(224+Math.cos(a)*thrust*31,72+Math.sin(a)*thrust*31,4,4,'#fff798')}
+ if(j<320&&effect==='guard')oval(121,132,3,32,'#bcfffe');
+ label(form(e).toUpperCase()+' · NV '+e.lv,247,6);
+ label(form(u).toUpperCase()+' · NV '+u.lv,70,62);
+ label('TURNO '+b.turn,37,8);
+ label(isDuel(b)?cfg.npc[b.npc][3].toUpperCase():'CANTO '+chance()+'%',262,163);
+}
+let lastFrame=0;
+function frame(t){
+ if(ready&&t-lastFrame>32){lastFrame=t;(p.battle?combat:world)(t,palettes[p.zone])}
+ requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+let audio=null,music=null;
+function beep(freq,delay,len,volume=.04){
+ if(!music)return;
+ const o=audio.createOscillator(),gain=audio.createGain(),start=audio.currentTime+delay;
+ o.type='triangle';o.frequency.value=freq;gain.gain.setValueAtTime(volume,start);gain.gain.exponentialRampToValueAtTime(.0001,start+len);
+ o.connect(gain);gain.connect(audio.destination);o.start(start);o.stop(start+len)
+}
+function sound(e){let seq=({win:[392,494,587,784],lose:[330,262,196],guard:[330,392],start:[220,330,440],hit:[164,110]})[e]||[523];seq.forEach((v,i)=>beep(v,.09*i,.25,.1))}
+function toggleSound(){
+ if(music){clearInterval(music);music=null}
+ else{
+  try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();audio.resume()}catch{return say('El navegador no admite sonido.',false)}
+  let i=0;music=setInterval(()=>{let a=p.battle?[220,330,247,330,260,392,330,294]:[392,494,587,0,440,523,659,587,392,494,587,784,659,0,523,440];let n=a[i++%a.length];if(n)beep(n,0,.32)},240);sound('win')
+ }
+ document.querySelector('[data-a="audio"]').textContent=music?'♪ Silenciar':'♪ Sonido';
+}
+function btn(a,t,css='',off=false,sub=''){
+ return '<button data-a="'+a+'" class="'+css+(sub?' act':'')+'" '+(off?'disabled':'')+'>'+t+(sub?'<span>'+sub+'</span>':'')+'</button>';
+}
+function stats(u,enemy=false){
+ const cap=maxhp(u),color=u.hp<cap*.3?'#ff8b74':enemy?'#ffa28f':'#9bedc5';
+ return '<div class="row"><h3>'+form(u)+' · Nv. '+u.lv+'</h3><span class="tag">'+types[u.id]+'</span></div>'+
+ '<div class="meter"><i style="background:'+color+';width:'+100*u.hp/cap+'%"></i></div>'+
+ '<div class="row"><small>'+u.hp+' / '+cap+' PV</small><small>'+(enemy?'Rival':u.lv===15?'Nivel máximo':u.xp+' / '+need(u)+' EXP')+'</small></div>';
+}
+function render(){
+ if(!ready)return;
+ const b=p.battle,u=mine(),z=p.zone,t=target();
+ $('caption').textContent=message;
+ $('keys').textContent=b?'1 Chispa · 2 Guardia · 3 Ráfaga · 4 Canto · P Poción':'Flechas o WASD · Espacio para interactuar · Esc para volver';
+ let html='';
+ if(b){
+  html='<section>'+stats(b.enemy,true)+'<div class="row"><small>Próximo ataque</small><b>'+forecast()+'</b></div></section>'+
+  '<section>'+stats(u)+'<div class="row"><b>Cargas '+b.energy+'/3</b><small>'+(b.burn?'Quemadura':advantage(u,b.enemy)?'A tu favor':advantage(b.enemy,u)?'En desventaja':'Tipo neutro')+'</small></div></section>'+
+  '<div id="controls">'+btn('hit','1 · Chispa','sun',false,isDuel(b)?'Ataque básico':'Deja al menos 1 PV')+
+  btn('guard','2 · Guardia','',false,'Bloquea y carga')+
+  btn('burst','3 · Ráfaga','',b.energy<1,'Fuerte · 1 carga')+
+  btn('catch','4 · Canto','go',isDuel(b)||(b.kind==='wild'&&!p.nets), isDuel(b)?'Solo salvajes':chance()+'% · '+(b.kind==='boss'?'Gratis':p.nets+' lazos'))+
+  btn('mist','Bruma','',u.lv<3||!b.energy,u.lv<3?'Desde nivel 3':'Aturde · 1 carga')+
+  btn('heal','Alba','',u.lv<5||b.healUsed,u.lv<5?'Desde nivel 5':'Cura '+skills[3][1]+'% · 1 uso')+
+  btn('potion','Poción ×'+p.potions,'',u.hp===maxhp(u)||!p.potions)+btn('run','Retirarse')+btn('team','Cambiar aliado','wide')+'</div>';
+ }else{
+  html='<section><span class="tag">Isla 0'+(z+1)+' / 05 · '+(night()?'Noche':'Día')+'</span><h2>'+areaName()+'</h2><div class="row"><small>♫ '+noteCount()+'/5 notas</small><small>'+p.gold+' monedas</small><small>'+yes(p.team)+'/'+names.length+' aliados</small></div></section>'+
+  '<section>'+stats(u)+'</section>'+
+  '<div class="pad"><span></span>'+btn('up','▲')+'<span></span>'+btn('left','◀︎')+btn('use','A','sun')+btn('right','▶︎')+'<span></span>'+btn('down','▼')+'</div>'+
+  '<div id="controls">'+btn('use',t?'A · '+t[3]:'A · Ver objetivo','sun wide')+(p.inside?btn('leave','Salir a la ruta'):btn('sail','Navegar'))+btn('info','Cómo jugar')+'</div>'+
+  '<div class="small">'+(p.notes[z]?'✓ Nota recuperada':p.medals[z]?'✓ Medalla · Captura al guardián':p.trainers[z]?'Vence al líder en la cueva.':'Vence a '+rivals[z]+' y al líder de la cueva.')+'</div>';
+ }
+ $('hud').innerHTML=html;
+}
+function item(title,body,button='',pic=''){
+ return '<div class="item">'+pic+'<div><h3>'+title+'</h3><small>'+body+'</small></div>'+button+'</div>';
+}
+function closePanel(){view='';$('shade').hidden=true}
+function panel(name){
+ view=name;let title='',html='',u=mine(),b=p.battle;
+ if(name==='team'){
+  title='Equipo · '+p.party.filter(i=>i!==null).length+'/6';
+  html='<p>El líder gana EXP. En combate, un relevo consume el turno. Fuera del combate puedes intercambiar al líder con una reserva.</p>';
+  p.party.forEach((i,j)=>{if(i===null)return;const v=p.team[i];html+=item((j+1)+' · '+form(v)+' · Nv. '+v.lv,types[i]+' · '+v.hp+'/'+maxhp(v)+' PV · '+v.xp+' EXP',btn('pick'+i,i===p.active?'Líder':'Elegir','',i===p.active),icon(i))});
+  html+='<h3>Almacén</h3>';
+  p.team.forEach((v,i)=>{if(v&&!p.party.includes(i))html+=item(form(v)+' · Nv. '+v.lv,types[i]+' · '+v.hp+' PV',btn('swap'+i,'Incorporar','',!!b),icon(i))});
+  if(yes(p.team)===p.party.filter(i=>i!==null).length)html+='<small>Sin reservas. Tu siguiente captura con el equipo lleno aparecerá aquí.</small>';
+ }else if(name==='hall'){
+  title='Sala de duelos';
+  html='<p>Los entrenadores de la villa ofrecen combates de práctica. Puedes añadir más en NPC.</p>';
+  cfg.npc.forEach((r,i)=>{if(i>=10&&r[1]===p.zone+1)html+=item(r[3]+' · Nv. '+r[5],r[6],btn('duel'+i,'Retar','sun'),icon(r[4]))});
+  html+=item(rivals[p.zone]+' · Práctica','Este combate no sustituye al de la ruta.',btn('duel'+p.zone,'Retar'));
+ }else if(name==='bag'){
+  title='Mochila · '+p.gold+' monedas';
+  html=item('Pociones × '+p.potions,'Recupera '+shops[p.zone][4]+' PV de '+form(u)+'. En combate gasta un turno.',btn('potion','Usar','go',!p.potions||u.hp===maxhp(u)))+
+  item('Lazos × '+p.nets,'Canto consume un lazo por intento con criaturas salvajes. Los guardianes escuchan gratis.')+
+  item('Notas × '+noteCount(),islands.filter((_,i)=>p.notes[i]).join(' · ')||'Captura a los guardianes de los santuarios.')+
+  '<p>La casa con la cruz vende objetos y cura gratis a todo el equipo.</p>';
+ }else if(name==='dex'){
+  title='Atlas · '+yes(p.seen)+' avistamientos';
+  html='<div class="tiles">'+names.map((n,i)=>item((p.team[i]?'✓ ':'')+(p.seen[i]?n:'???'),p.seen[i]?types[i]+' · '+lore[i]:islands[Math.max(0,cfg.sp[i][4]-1)],'' ,p.seen[i]?icon(i):'')).join('')+'</div>';
+ }else if(name==='tasks'){
+  title='Misiones';
+  html=item('El canto del faro · '+noteCount()+'/5',guide())+
+  quests.map((q,i)=>item(q,'Premio de '+opts[4]+' monedas y 2 lazos.',btn('claim'+i,p.claims[i]?'Hecha':'Cobrar','go',!!b||!enough(i)||p.claims[i]))).join('')+
+  item('Medallas · '+yes(p.medals)+'/5','Cristales '+yes(p.gems)+'/5 · Regalos '+yes(p.gifts)+'/5');
+ }else if(name==='sail'){
+  title='Carta de navegación';
+  html='<p>El barco te deja junto al puerto. Puedes volver a cualquier isla abierta.</p>'+
+  islands.map((n,i)=>item('0'+(i+1)+' · '+n,p.notes[i]?'♫ Nota recuperada':openZone(i)?'Guardián · '+names[i+1]:['','Completa el Bosque','Completa el Bosque','Completa la Cala y el Cráter','Completa la Cumbre'][i],btn('zone'+i,i===p.zone?'Aquí':openZone(i)?'Viajar':'Cerrada','',!openZone(i)||i===p.zone))).join('');
+ }else if(name==='shop'){
+  title='Puerto · '+p.gold+' monedas';
+  html=item('Posada','Todos tus aliados recuperan la vida.',btn('rest','Gratis','go'))+
+  item('Poción','Restaura '+shops[p.zone][4]+' PV al líder.',btn('buyP',shops[p.zone][2]+' monedas','',p.gold<shops[p.zone][2]))+
+  item('Lazo','Permite capturar una criatura salvaje.',btn('buyN',shops[p.zone][3]+' monedas','',p.gold<shops[p.zone][3]))+
+  '<p>Gana monedas en combates, cofres y misiones.</p>';
+ }else if(name==='info'){
+  title='Cómo jugar';
+  html=item('01 · Explora','Camina con las flechas, WASD o la cruceta. Acércate a una casilla de tu objetivo y pulsa A en pantalla o Espacio. Las matas de hierba esconden salvajes.')+
+  item('02 · Entrena','Vence al entrenador del banderín rojo y reta al líder en la cueva del este. Con su medalla podrás capturar al guardián. Si pierdes, vuelves al puerto. Puedes repetir duelos para subir de nivel.')+
+  item('03 · Combate','Guardia bloquea, cura quemadura y carga. Ráfaga gasta una carga y puede derribar al rival. Bruma aturde y Alba cura. Hoja vence a Marea, Marea a Brasa y Brasa a Hoja.')+
+  item('04 · Captura','Chispa no derriba salvajes ni guardianes. Canto siempre funciona al '+skills[5][1]+'% de vida o menos. Capturar un duplicado lo libera y da experiencia.')+
+  item('05 · Viaja','Tras la primera nota viaja a la Cala y el Cráter en cualquier orden. Después visita la Cumbre y el Faro. Tilo evoluciona al nivel '+opts[5]+' y al '+opts[6]+'.');
+ }else if(name==='end'){
+  title='♫ El faro vuelve a cantar';
+  html='<p>Las cinco voces se funden en una sola melodía. Con la primera luz del alba, los barcos encuentran el camino a casa.</p>'+
+   item('Tu travesía',p.steps+' pasos · '+p.wins+' victorias · '+yes(p.team)+' aliados')+
+   '<p>Aún puedes completar el atlas y las misiones o repetir los duelos de las islas.</p>'+btn('tasks','Ver misiones','go');
+ }else if(name==='save'){
+  title='Partida · '+mode();
+  html='<p>Hay una sola partida en este libro. Espera el mensaje «Guardado» antes de cerrar. Cierra la consola para editar las celdas amarillas.</p>'+
+  item('Bitácora',p.steps+' pasos · '+p.wins+' victorias · '+noteCount()+' notas')+
+  '<div class="tiles">'+btn('saveNow','Guardar ahora','go',conflict)+btn('loadAsk','Cargar partida','',busy)+'</div>'+
+  '<p>Copia este código como respaldo. Para migrar desde la versión 1.0, pega el código anterior e importa. Esto sustituye la partida de todo el libro.</p>'+
+  '<textarea id="code" spellcheck="false" aria-label="Código de partida"></textarea><div class="tiles">'+btn('copy','Copiar código')+btn('importAsk','Importar código','',busy||conflict)+'</div>'+
+  btn('newAsk','Reiniciar aventura','',busy||conflict);
+ }else if(name.endsWith('Ask')){
+  title='Confirmar cambio';
+  html='<p>'+(name==='loadAsk'?'Se perderán los cambios sin guardar al volver a cargar.':name==='importAsk'?'El código sustituirá la partida compartida del libro.':'Se reiniciará la partida compartida de todo el libro.')+'</p>'+
+  btn(name.slice(0,-3),'Confirmar','sun')+btn('save','Cancelar');
+ }
+ $('heading').textContent=title;$('body').innerHTML=html;$('shade').hidden=false;
+ if(name==='save')$('code').value=JSON.stringify(p);
+ icons();$('close').focus({preventScroll:true});$('body').parentNode.scrollTop=0;
+}
+let importing=null;
+function dispatch(a){
+ if(a==='retry')return loadGame();
+ if(!ready)return;
+ if(a==='close')return closePanel();
+ if(a==='audio')return toggleSound();
+ if(['team','bag','dex','tasks','save','info','newAsk','loadAsk'].includes(a))return panel(a);
+ if(a==='saveNow'){closePanel();return flush()}
+ if(a==='copy'){
+  let field=$('code');field.select();
+  try{if(document.execCommand('copy'))$('heading').textContent='Código copiado';else $('heading').textContent='Usa Ctrl/Cmd + C'}catch{$('heading').textContent='Usa Ctrl/Cmd + C'}
+  return;
+ }
+ if(a==='importAsk'){
+  try{importing=restore(JSON.parse($('code').value));panel(a)}
+  catch{$('heading').textContent='Código no válido'}return;
+ }
+ if(a==='load'||a==='new'||a==='import'){
+  if(busy){closePanel();return say('Espera al guardado y vuelve a intentarlo.',false)}
+  if(a==='load')return loadGame();
+  if(conflict)return;
+  p=a==='new'?fresh():importing;
+  closePanel();say(p.battle?'Combate recuperado.':guide());flush();return;
+ }
+ const n=Number(a.replace(/[^0-9]/g,''));
+ if(a.startsWith('pick')&&p.party.includes(n)&&p.team[n]&&p.active!==n){
+  p.active=n;closePanel();if(p.battle)return turn('switch');return say(form(mine())+' lidera el equipo.')
+ }
+ if(p.battle){closePanel();return turn(a)}
+ if(a==='leave'&&p.inside)return exitArea();
+ if(a.startsWith('duel')&&p.inside===2&&cfg.npc[n]){closePanel();return start('extra',n)}
+ if(a.startsWith('swap')&&p.team[n]&&!p.party.includes(n)){
+  let pos=p.party.indexOf(null);if(pos===-1)pos=p.party.indexOf(p.active);
+  p.party[pos]=n;p.active=n;closePanel();return say(form(mine())+' se incorpora como líder.')
+ }
+ if(['sail','shop'].includes(a))return panel(a);
+ if(a==='use')return interact();
+ let delta={left:[-1,0],right:[1,0],up:[0,-1],down:[0,1]}[a];
+ if(delta)return move(...delta);
+ if(a.startsWith('zone')&&openZone(n)){
+  p.zone=n;p.inside=0;p.x=3;p.y=8;closePanel();cue('start');return say(guide())
+ }
+ if(a.startsWith('claim')&&enough(n)&&!p.claims[n]){
+  p.claims[n]=true;p.gold+=opts[4];p.nets+=2;cue('win');say('¡Misión cumplida!');return panel('tasks')
+ }
+ if(a==='rest'){heal();closePanel();cue('win');return say('Equipo recuperado en la posada.')}
+ if(a==='potion'&&usePotion()){closePanel();return say('Has curado a '+form(mine())+'.')}
+ if(a==='buyP'&&p.gold>=shops[p.zone][2]){p.gold-=shops[p.zone][2];p.potions++;mark();render();panel('shop')}
+ if(a==='buyN'&&p.gold>=shops[p.zone][3]){p.gold-=shops[p.zone][3];p.nets++;mark();render();panel('shop')}
+}
+document.addEventListener('click',e=>{
+ const button=e.target.closest('button');
+ if(e.target===$('shade'))return closePanel();
+ if(!button||button.disabled||($('shade').hidden===false&&!button.closest('#shade')))return;
+ dispatch(button.dataset.a)
+});
+document.addEventListener('keydown',e=>{
+ if(e.ctrlKey||e.altKey||e.metaKey||!ready)return;
+ if(e.key==='Escape'&&view){e.preventDefault();return closePanel()}
+ if(view)return;
+ let k=e.key.toLowerCase(),a=p.battle?{'1':'hit','2':'guard','3':'burst','4':'catch',p:'potion'}[k]:
+ {arrowup:'up',arrowdown:'down',arrowright:'right',arrowleft:'left',w:'up',a:'left',s:'down',d:'right',' ':'use'}[k];
+ if(!a)return;
+ e.preventDefault();
+ if(e.repeat&&(p.battle||a==='use'||performance.now()-lastMove<115))return;
+ lastMove=performance.now();dispatch(a)
+});
+$('sync').onclick=()=>{if(ready)panel('save')};
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&dirty!==saved)flush()});
+loadGame();
+</script></body></html>

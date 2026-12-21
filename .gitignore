@@ -1,0 +1,30 @@
+# Credenciales y configuración local de Apps Script
+.clasp.json
+.clasp.*.json
+.clasprc.json
+.env
+.env.*
+!.env.example
+credentials*.json
+token.json
+*.pem
+*.key
+
+# Dependencias, pruebas y capturas locales
+node_modules/
+__pycache__/
+*.py[cod]
+playwright-report/
+test-results/
+coverage/
+*.log
+/*.png
+
+# Partidas, copias de la hoja y archivos de distribución
+/saves/
+/partidas/
+/dist/
+*.xlsx
+*.zip
+.DS_Store
+Thumbs.db
