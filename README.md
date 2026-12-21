@@ -10,7 +10,7 @@ Un RPG de exploración y combate por turnos que se juega en Google Sheets. Viaja
 
 Usa Google Sheets en un navegador de escritorio y una cuenta que permita ejecutar Apps Script.
 
-1. Descarga [Islas-de-Bruma-2.0.0.zip](https://github.com/ifcv/islas-de-bruma/releases/download/v2.0.0/Islas-de-Bruma-2.0.0.zip) y descomprímelo. También puedes usar **Code → Download ZIP** para obtener la rama principal.
+1. Descarga [Islas-de-Bruma-2.0.0.zip](https://raw.githubusercontent.com/ifcv/islas-de-bruma/main/descargas/Islas-de-Bruma-2.0.0.zip) y descomprímelo. También puedes usar **Code → Download ZIP** para obtener la rama principal.
 2. Crea [una hoja de cálculo nueva](https://sheets.new). Abre **Extensiones → Apps Script**.
 3. Copia los tres archivos de [src](src) al editor. Puedes abrir `Instalar.html` del ZIP en tu navegador para copiar su contenido con botones.
 4. Guarda el proyecto, vuelve a la hoja y recarga la página.
@@ -81,7 +81,7 @@ Para comprobar una instalación real, empieza en el Bosque, da un paso a la dere
 
 ## Verificar la descarga
 
-Junto a [la versión 2.0.0](https://github.com/ifcv/islas-de-bruma/releases/tag/v2.0.0) se incluye `SHA256SUMS.txt`. Guarda ese archivo y `Islas-de-Bruma-2.0.0.zip` en la misma carpeta. La suma corresponde a ese ZIP concreto. Los archivos que GitHub genera automáticamente pueden tener otra suma.
+Descarga [SHA256SUMS.txt](https://raw.githubusercontent.com/ifcv/islas-de-bruma/main/descargas/SHA256SUMS.txt) para comprobar el ZIP de instalación. Guarda ese archivo y `Islas-de-Bruma-2.0.0.zip` en la misma carpeta. La suma corresponde a ese ZIP concreto. Los archivos que GitHub genera automáticamente pueden tener otra suma.
 
 - En Linux, ejecuta `sha256sum -c SHA256SUMS.txt`.
 - En macOS, ejecuta `shasum -a 256 -c SHA256SUMS.txt`.

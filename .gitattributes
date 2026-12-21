@@ -1,0 +1,5 @@
+# Evita que el ZIP de código fuente incluya otro ZIP.
+/descargas export-ignore
+*.zip binary
+*.png binary
+*.gs linguist-language=JavaScript

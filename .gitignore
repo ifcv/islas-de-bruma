@@ -28,3 +28,4 @@ coverage/
 *.zip
 .DS_Store
 Thumbs.db
+!/descargas/Islas-de-Bruma-*.zip
